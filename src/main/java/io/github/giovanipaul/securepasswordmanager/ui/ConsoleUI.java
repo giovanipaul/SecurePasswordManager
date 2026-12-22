@@ -666,8 +666,8 @@ public class ConsoleUI implements AutoCloseable {
 		out.println("──── ────────────────────────── ──────────────────────────────── ────────");
 		for (int i = 0; i < entries.size(); i++) {
 			VaultEntry entry = entries.get(i);
-			out.printf("%-4d %-26s %-32s %s%n", i + 1, truncate(sanitize(entry.getSite()), 26), truncate(sanitize(entry.getUsername()), 32),
-					MASKED_PASSWORD);
+			out.printf("%-4d %-26s %-32s %s%n", i + 1, truncate(sanitize(entry.getSite()), 26),
+					truncate(sanitize(entry.getUsername()), 32), MASKED_PASSWORD);
 		}
 	}
 
@@ -681,9 +681,8 @@ public class ConsoleUI implements AutoCloseable {
 	private void printMainMenu() {
 		out.println();
 		boolean unlocked = session.isUnlocked();
-		out.println(color(unlocked ? "32" : "33", "● " + (unlocked ? "Unlocked" : "Locked"))
-				+ " · " + vault.getEntries().size() + " entries · "
-				+ (dirty ? color("33", "unsaved changes") : "saved")
+		out.println(color(unlocked ? "32" : "33", "● " + (unlocked ? "Unlocked" : "Locked")) + " · "
+				+ vault.getEntries().size() + " entries · " + (dirty ? color("33", "unsaved changes") : "saved")
 				+ " · auto-lock " + session.timeoutSeconds() + "s");
 		out.println();
 		out.println(color("1;34", "  Credentials") + " ".repeat(17) + color("1;34", "Vault"));
