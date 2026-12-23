@@ -332,10 +332,10 @@ public class ConsoleUI implements AutoCloseable {
 		if (entry == null)
 			return;
 
-		out.println("Service:  " + entry.getSite());
-		out.println("Username: " + entry.getUsername());
+		out.println("Service:  " + sanitize(entry.getSite()));
+		out.println("Username: " + sanitize(entry.getUsername()));
 		out.println("Password: " + MASKED_PASSWORD);
-		out.println("Notes:    " + emptyAsDash(entry.getNotes()));
+		out.println("Notes:    " + sanitize(emptyAsDash(entry.getNotes())));
 		out.println();
 		out.println("1) Reveal password");
 		out.println("2) Copy password");
@@ -662,37 +662,39 @@ public class ConsoleUI implements AutoCloseable {
 	}
 
 	private void printEntryTable(List<VaultEntry> entries) {
-		out.printf("%-4s %-26s %-32s %s%n", "No.", "Service", "Username", "Password");
-		out.println("---- -------------------------- -------------------------------- --------");
+		out.println(color("2", String.format("%-4s %-26s %-32s %s", "No.", "Service", "Username", "Password")));
+		out.println("──── ────────────────────────── ──────────────────────────────── ────────");
 		for (int i = 0; i < entries.size(); i++) {
 			VaultEntry entry = entries.get(i);
-			out.printf("%-4d %-26s %-32s %s%n", i + 1, truncate(entry.getSite(), 26), truncate(entry.getUsername(), 32),
-					MASKED_PASSWORD);
+			out.printf("%-4d %-26s %-32s %s%n", i + 1, truncate(sanitize(entry.getSite()), 26),
+					truncate(sanitize(entry.getUsername()), 32), MASKED_PASSWORD);
 		}
 	}
 
 	private void printWelcome() {
 		out.println();
-		out.println("============================================================");
-		out.println("                 SECURE PASSWORD MANAGER");
-		out.println("============================================================");
-		out.println("Encrypted local credential storage for personal use.");
-		out.println("Passwords stay masked unless you explicitly reveal them.");
+		out.println("Secure Password Manager");
+		out.println(color("2", "AES-256-GCM · PBKDF2 600,000 iterations for new saves"));
 		out.println();
 	}
 
 	private void printMainMenu() {
 		out.println();
-		out.println("-------------------------- MAIN MENU -------------------------");
-		out.println("  1. List credentials        7. Generate password");
-		out.println("  2. Add credential          8. Save vault");
-		out.println("  3. View / reveal / copy    9. Clear vault");
-		out.println("  4. Update credential      10. Lock or unlock");
-		out.println("  5. Delete credential      11. Vault status");
-		out.println("  6. Search credentials     12. Help");
-		out.println(" 13. Change master password  14. Check for breaches");
-		out.println("  0. Save and exit");
-		out.println("--------------------------------------------------------------");
+		boolean unlocked = session.isUnlocked();
+		out.println(color(unlocked ? "32" : "33", "● " + (unlocked ? "Unlocked" : "Locked")) + " · "
+				+ vault.getEntries().size() + " entries · " + (dirty ? color("33", "unsaved changes") : "saved")
+				+ " · auto-lock " + session.timeoutSeconds() + "s");
+		out.println();
+		out.println(color("1;34", "  Credentials") + " ".repeat(17) + color("1;34", "Vault"));
+		out.printf("%-30s %s%n", "  1. List credentials", " 8. Save vault");
+		out.printf("%-30s %s%n", "  2. Add credential", " 9. Clear vault");
+		out.printf("%-30s %s%n", "  3. View / reveal / copy", "10. Lock or unlock");
+		out.printf("%-30s %s%n", "  4. Update credential", "11. Vault status");
+		out.printf("%-30s %s%n", "  5. Delete credential", "13. Change master password");
+		out.println("  6. Search credentials");
+		out.println("  7. Generate password");
+		out.println(" 14. Check for breaches");
+		out.printf("%-30s %s%n", " 12. Help", " 0. Save and exit");
 	}
 
 	private void printHelp() {
@@ -794,6 +796,17 @@ public class ConsoleUI implements AutoCloseable {
 		return value == null || value.isBlank() ? null : value.trim();
 	}
 
+	private static String sanitize(String value) {
+		if (value == null)
+			return "";
+		StringBuilder cleaned = new StringBuilder(value.length());
+		for (int i = 0; i < value.length(); i++) {
+			char c = value.charAt(i);
+			cleaned.append(c < 0x20 || c == 0x7F ? '?' : c);
+		}
+		return cleaned.toString();
+	}
+
 	private static String emptyAsDash(String value) {
 		return value == null || value.isBlank() ? "-" : value;
 	}
@@ -809,19 +822,27 @@ public class ConsoleUI implements AutoCloseable {
 	}
 
 	private void printHeading(String text) {
-		out.println("--- " + text + " ---");
+		out.println(color("1", "--- " + text + " ---"));
 	}
 
 	private void printSuccess(String text) {
-		out.println("[OK] " + text);
+		out.println(color("32", "[OK]") + " " + text);
 	}
 
 	private void printInfo(String text) {
-		out.println("[INFO] " + text);
+		out.println(color("36", "[INFO]") + " " + text);
 	}
 
 	private void printError(String text) {
-		out.println("[ERROR] " + text);
+		out.println(color("31", "[ERROR]") + " " + text);
+	}
+
+	private String color(String code, String text) {
+		if (!systemIo || System.console() == null || System.getenv("NO_COLOR") != null
+				|| "dumb".equalsIgnoreCase(System.getenv("TERM"))) {
+			return text;
+		}
+		return "\u001B[" + code + "m" + text + "\u001B[0m";
 	}
 
 	@Override

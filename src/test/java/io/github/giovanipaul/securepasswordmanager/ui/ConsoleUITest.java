@@ -37,8 +37,8 @@ class ConsoleUITest {
 		ui.run(vaultPath);
 
 		String terminal = output.toString(StandardCharsets.UTF_8);
-		assertTrue(terminal.contains("SECURE PASSWORD MANAGER"));
-		assertTrue(terminal.contains("MAIN MENU"));
+		assertTrue(terminal.contains("Secure Password Manager"));
+		assertTrue(terminal.contains("Credentials"));
 		assertTrue(terminal.contains("New encrypted vault created and unlocked"));
 		assertTrue(java.nio.file.Files.exists(vaultPath));
 		assertTrue(repository.load(vaultPath, "StrongMaster1!".toCharArray()).getEntries().isEmpty());
